@@ -1,0 +1,160 @@
+<!-- File: index.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lunar IceCube — Prospecting Lunar Ice with a CubeSat</title>
+  <meta name="description" content="Interactive explainer of lunar eclipses from the Lunar IceCube NASA Space Apps project." />
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <h1 class="title">Lunar IceCube</h1>
+      <p class="tag">Prospecting Lunar Ice with a CubeSat — Lunar Eclipse Interactive</p>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <section class="hero card">
+      <h2>Understanding Lunar Eclipses</h2>
+      <p>
+        Our project demonstrates how lunar eclipses occur when Earth aligns between the Sun and Moon.
+        Use the interactive model to see how <strong>total</strong>, <strong>partial</strong>, and <strong>penumbral</strong>
+        eclipses form depending on alignment.
+      </p>
+      <div class="controls">
+        <label>
+          Eclipse Type:
+          <select id="eclipseType" aria-label="Choose eclipse type">
+            <option value="total">Total</option>
+            <option value="partial">Partial</option>
+            <option value="penumbral">Penumbral</option>
+          </select>
+        </label>
+        <label>
+          Alignment slider:
+          <input id="angleSlider" type="range" min="-60" max="60" value="0">
+        </label>
+      </div>
+    </section>
+
+    <section class="visual card">
+      <h3>Interactive Model</h3>
+      <div id="spaceScene" class="space-scene" role="img" aria-label="Sun Earth Moon alignment simulation">
+        <div id="sun" class="sun" title="Sun"></div>
+        <div id="earthOrbit" class="earth-orbit">
+          <div id="earth" class="earth" title="Earth"></div>
+          <div id="shadow" class="shadow"></div>
+        </div>
+        <div id="moon" class="moon" title="Moon"></div>
+      </div>
+      <p id="caption" class="caption">Alignment: 0° — alignment produces a <strong>total</strong> eclipse when Moon passes through Earth's umbra.</p>
+    </section>
+
+    <section class="explain card">
+      <h3>How the Types Occur</h3>
+      <ul>
+        <li><strong>Total eclipse:</strong> The Moon passes entirely through Earth's umbra (the dark inner shadow) and often appears reddish.</li>
+        <li><strong>Partial eclipse:</strong> Only part of the Moon enters the umbra; a dark bite is visible on the lunar disk.</li>
+        <li><strong>Penumbral eclipse:</strong> The Moon passes through Earth's penumbra (outer shadow) causing a subtle dimming.</li>
+      </ul>
+
+      <h4>Why this matters</h4>
+      <p>
+        Visualizing eclipses reinforces Earth–Moon–Sun orbital relationships and supports astronomy education.
+        The Lunar IceCube project pairs simulations like this with real lunar data to engage learners and inspire
+        curiosity about space exploration.
+      </p>
+    </section>
+
+    <section class="data card">
+      <h3>Sample Lunar Data (from mission / public datasets)</h3>
+      <p class="muted">Example metrics that the project uses:</p>
+      <dl>
+        <dt>Moon phase</dt>
+        <dd>Full Moon — required for a lunar eclipse</dd>
+        <dt>Earth–Moon distance</dt>
+        <dd>~384,400 km (varies; affects apparent sizes)</dd>
+        <dt>Shadow geometry</dt>
+        <dd>Umbra radius &amp; penumbra thickness determine eclipse visibility</dd>
+      </dl>
+
+      <p class="muted small">(In a full implementation these values would be loaded from real mission telemetry &amp; public lunar ephemerides.)</p>
+    </section>
+
+    <section class="footer-card card">
+      <h3>Project &amp; Credits</h3>
+      <p>
+        <strong>Lunar IceCube</strong> — a NASA Space Apps project. Built to make complex astronomical concepts accessible through
+        interactive visuals, data-driven explanation, and creative storytelling.
+      </p>
+      <p class="muted small">Want this as a classroom activity or a deeper simulation? Ask and we can add data import, multi-view camera, and
+      guided lesson plans.</p>
+      <p class="muted">© Lunar IceCube Team</p>
+    </section>
+  </main>
+
+  <script>
+    // Simple interactive simulation: positions computed in a flat plane for demonstration.
+    const slider = document.getElementById('angleSlider');
+    const eclipseType = document.getElementById('eclipseType');
+    const moon = document.getElementById('moon');
+    const earthOrbit = document.getElementById('earthOrbit');
+    const shadow = document.getElementById('shadow');
+    const caption = document.getElementById('caption');
+
+    // scene sizes
+    const scene = document.getElementById('spaceScene');
+    const sceneWidth = () => scene.clientWidth;
+
+    function updateScene(){
+      const angle = Number(slider.value); // -60..60
+      const type = eclipseType.value;
+
+      // place Earth at center-left-ish, Sun far left
+      const sunX = 10; // percent
+      const earthX = 40; // percent
+      const moonDistance = 22; // percent from Earth
+
+      // Compute moon coordinates in percent
+      const radians = angle * Math.PI / 180;
+      const moonX = earthX + Math.cos(radians) * moonDistance;
+      const moonY = 50 + Math.sin(radians) * (scene.clientHeight * 0.06);
+
+      moon.style.left = moonX + '%';
+      moon.style.top = (moonY/scene.clientHeight*100) + '%';
+
+      // Shadow: a cone from earth pointing away from sun (to the right)
+      // Visual hint: adjust shadow width based on selected type
+      if (type === 'total') {
+        shadow.style.width = '22%';
+        shadow.style.opacity = 0.85;
+      } else if (type === 'partial'){
+        shadow.style.width = '30%';
+        shadow.style.opacity = 0.5;
+      } else { // penumbral
+        shadow.style.width = '42%';
+        shadow.style.opacity = 0.22;
+      }
+
+      // Caption logic (educational)
+      let cap = `Alignment: ${angle}° — `;
+      if (Math.abs(angle) < 6 && type === 'total') cap += 'Moon travels through Earth\'s umbra — <strong>total eclipse</strong> likely.';
+      else if (Math.abs(angle) < 18 && type === 'partial') cap += 'Part of Moon passes through umbra — <strong>partial eclipse</strong>.';
+      else if (Math.abs(angle) < 40 && type === 'penumbral') cap += 'Moon passes through penumbra — <strong>penumbral eclipse</strong> (subtle dimming).';
+      else cap += 'No classical lunar eclipse visible; alignment is off-axis.';
+
+      caption.innerHTML = cap;
+    }
+
+    // init
+    slider.addEventListener('input', updateScene);
+    eclipseType.addEventListener('change', updateScene);
+    window.addEventListener('resize', updateScene);
+    updateScene();
+  </script>
+
+</body>
+</html>
